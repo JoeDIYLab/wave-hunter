@@ -69,3 +69,6 @@ jobs:
         with:
           files: app/wave-hunter-${{ github.ref_name }}.apk
           generate_release_notes: true
+          # A tag with a hyphen (e.g. v0.1.6-rc1, v0.2.0-beta) is a pre-release,
+          # for trying out the signed build. A clean tag (v0.1.6) is a full release.
+          prerelease: ${{ contains(github.ref_name, '-') }}
