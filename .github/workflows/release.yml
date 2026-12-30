@@ -47,10 +47,10 @@ jobs:
           } > keystore.properties
 
       - name: Run the tests
-        run: ./gradlew :app:testDebugUnitTest --console=plain
+        run: sh gradlew :app:testDebugUnitTest --console=plain
 
       - name: Build the signed release APK
-        run: ./gradlew :app:assembleRelease --console=plain
+        run: sh gradlew :app:assembleRelease --console=plain
 
       - name: Confirm the APK is signed with the real key (not a debug key)
         run: |
