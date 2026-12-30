@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ESP32-S3 and ESP32-C5, the board's own USB port -->
+    <usb-device vendor-id="12346" product-id="4097" />
+    <!-- Boards with a USB-to-serial chip: CP210x, CH340, CH343, CH9102 -->
+    <usb-device vendor-id="4292" product-id="60000" />
+    <usb-device vendor-id="6790" product-id="29987" />
+    <usb-device vendor-id="6790" product-id="21971" />
+    <usb-device vendor-id="6790" product-id="21972" />
+</resources>
