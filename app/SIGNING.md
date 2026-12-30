@@ -111,9 +111,12 @@ Paste that as the secret's value. (On macOS or Linux: `base64 -w0 wave-hunter.jk
 2. Tag the commit and push the tag, matching the version:
 
    ```
-   git tag v0.1.6
-   git push origin v0.1.6
+   git tag v0.1.7
+   git push origin v0.1.7
    ```
+
+   A clean tag like `v0.1.7` is published as a full release; a tag with a suffix
+   like `v0.1.7-rc1` is published as a pre-release for testing.
 
 The workflow runs the tests, builds and signs the APK, checks it carries your key
 (not a debug key), and publishes a GitHub Release with the APK attached. It

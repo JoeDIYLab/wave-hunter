@@ -5,13 +5,19 @@ scans, and lists what it finds. Needs Android 8 or newer. The only thing it
 talks to is the USB cable: it has no internet access and asks for no location
 permission.
 
-## Install the test APK
+## Install the app
 
-1. Copy [`wave-hunter-0.1.7-preview.apk`](../downloads/wave-hunter-0.1.7-preview.apk) to the phone and open it.
-2. Android asks to allow installs from that source. Allow it and tap **Install**.
-   If Play Protect warns about an unknown app, choose to install anyway.
+1. Open the [**Releases** page](https://github.com/JoeDIYLab/wave-hunter/releases/latest)
+   and download the `wave-hunter-*.apk` asset from the newest release.
+2. Copy it to the phone and open it. Android asks to allow installs from that
+   source — allow it and tap **Install**. If Play Protect warns about an unknown
+   app, choose to install anyway.
 3. Plug in a board that runs the [scanner firmware](../firmware/README.md).
-4. Allow USB access when Android asks. The card at the top turns green.
+4. Allow USB access when Android asks. The status row at the top turns green.
+
+Release APKs are signed with the project's own key, so a later release installs
+straight over an earlier one. Install the signed release, not a build from source
+or a local preview APK: those use a different key and Android won't update over them.
 
 If the phone never notices the board, check that the adapter is a real **OTG**
 adapter, that the cable carries data, and that the board's **USB** port is used.

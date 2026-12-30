@@ -5,8 +5,9 @@ connects to a spare ESP32 board over a USB cable.
 
 - `firmware/`: runs on the ESP32. Works on an ESP32-S3. The ESP32-C5 is built but not yet tested.
 - `app/`: the Android app. Tested on a real phone with an ESP32-S3. Scans Wi-Fi and Bluetooth LE, compares scans ("What changed?"), flags copycat networks (with a "Copycats only" filter), lets you pin the Wi-Fi scan to one channel, and exports results to CSV.
-- `downloads/`: the app as an installable APK.
 
+Download the signed app from the
+[**Releases** page](https://github.com/JoeDIYLab/wave-hunter/releases/latest).
 Start with the [firmware](firmware/README.md), then the [app](app/README.md).
 
 ## Why an external ESP32, instead of a phone-only app?
