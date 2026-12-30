@@ -22,7 +22,7 @@ import org.robolectric.annotation.GraphicsMode
 /** Checks the screens, and saves pictures of them in app/build/screens. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w400dp-h1000dp-xhdpi")
+@Config(sdk = [35], qualifiers = "w400dp-h800dp-xhdpi")   // a normal phone height
 class ScreenTest {
     @get:Rule val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
 
@@ -51,6 +51,46 @@ class ScreenTest {
         """{"type":"wifi","ssid":"A network with a very long name!!","bssid":"02:00:00:00:00:02","band":"5","ch":149,"rssi":-63,"sec":"WPA2/WPA3"}""",
         """{"type":"wifi","ssid":"","bssid":"02:00:00:00:00:03","band":"2.4","ch":1,"rssi":-86,"sec":"Open"}""",
     )
+
+    // A busy place: one connected board and ~90 Wi-Fi networks, like Joe's.
+    private fun dense(n: Int): ScannerState {
+        val lines = buildList {
+            add(HELLO)
+            add("""{"type":"started","scan":"wifi"}""")
+            for (i in 1..n) {
+                val mac = "0A:00:%02X:%02X:%02X:%02X".format(i / 256, i % 256, (i * 7) % 256, (i * 13) % 256)
+                val rssi = -40 - (i % 50)
+                add("""{"type":"wifi","ssid":"Network $i","bssid":"$mac","band":"2.4","ch":${1 + i % 11},"rssi":$rssi,"sec":"WPA2"}""")
+            }
+        }
+        return ScannerState().read(*lines.toTypedArray())
+    }
+
+    @Test fun densePhoneLayout() {
+        show("9-dense-after", dense(90))
+        // The controls are tucked away, so many AP rows are in view at once.
+        rule.onNodeWithText("Network 1").assertIsDisplayed()
+        // The channel/compare/export controls are off the main screen now.
+        rule.onAllNodesWithText("All channels").assertCountEquals(0)
+        rule.onAllNodesWithText("Save this scan").assertCountEquals(0)
+    }
+
+    @Test fun optionsSheetHoldsTheMovedControls() {
+        show("10-options", dense(5))
+        rule.onNodeWithText("Options").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Scan options").assertExists()
+        rule.onNodeWithText("All channels").assertExists()        // channel picker
+        rule.onNodeWithText("Save this scan").assertExists()      // compare controls
+        rule.onAllNodesWithText("Export").onFirst().assertExists()
+    }
+
+    @Test fun searchFieldTogglesFromTheTopBar() {
+        show("11-search", dense(5))
+        rule.onAllNodesWithText("Filter by name or address").assertCountEquals(0)
+        rule.onNodeWithText("Search").performClick()
+        rule.onNodeWithText("Filter by name or address").assertIsDisplayed()
+    }
 
     @Test fun noBoard() {
         show("1-no-board", ScannerState())
@@ -104,17 +144,6 @@ class ScreenTest {
         // LabAP is unchanged, so it is hidden in the changes-only view.
         rule.onAllNodesWithText("LabAP").assertCountEquals(0)
     }
-
-    @Test fun channelPickerDefaultsToAll() {
-        show("8-all-channels", wifi)
-        rule.onNodeWithText("All channels").assertIsDisplayed()
-    }
-
-    @Test fun channelPickerShowsTheChosenChannel() {
-        show("8b-one-channel", wifi.copy(channel = 6))
-        rule.onNodeWithText("Channel 6  ·  2.4 GHz").assertIsDisplayed()
-    }
-
 
     private val copycat = ScannerState().read(
         HELLO,

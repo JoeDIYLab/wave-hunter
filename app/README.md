@@ -7,7 +7,7 @@ permission.
 
 ## Install the test APK
 
-1. Copy [`wave-hunter-0.1.6-preview.apk`](../downloads/wave-hunter-0.1.6-preview.apk) to the phone and open it.
+1. Copy [`wave-hunter-0.1.7-preview.apk`](../downloads/wave-hunter-0.1.7-preview.apk) to the phone and open it.
 2. Android asks to allow installs from that source. Allow it and tap **Install**.
    If Play Protect warns about an unknown app, choose to install anyway.
 3. Plug in a board that runs the [scanner firmware](../firmware/README.md).
@@ -21,10 +21,10 @@ Some phones have an OTG switch in Settings.
 
 Save a scan, then run another, and the app flags what is **New** or **Gone**
 against the saved one. Good for watching your lab: save a baseline, then power a
-board on or off and see it flagged. The bar above the list saves, resaves and
-clears the saved scan, and Wi-Fi and Bluetooth each keep their own.
+board on or off and see it flagged. Under **Options** you save, resave and
+clear the saved scan, and Wi-Fi and Bluetooth each keep their own.
 
-Tap **Changes only** in that bar to hide everything that stayed the same and see
+Tap **Changes only** there to hide everything that stayed the same and see
 just two lists: **New since the saved scan** and **Gone since the saved scan**.
 Handy in a crowded Bluetooth area, where a gone device is easy to miss among the
 new ones.
@@ -40,9 +40,17 @@ so you can see which radios are claiming the name. The heads-up starts as a smal
 In a busy area with a lot of copycats, tap **Copycats only** beside it to collapse
 the list to just the tagged rows; tap it again to see everything.
 
+## A roomy list
+
+In a busy place (90-plus networks) the list is what matters, so the screen keeps
+the controls out of the way: a one-line board status at the top, then the list.
+**Search** in the top bar slides in a filter box; **Options** slides up a panel
+with the channel picker, the compare ("What changed?") controls and CSV export.
+Scanning starts and stops from the button at the bottom.
+
 ## Channel selection (Wi-Fi)
 
-The **Wi-Fi channel** picker above the list lets you pin the scan to one channel
+The **Wi-Fi channel** picker (under **Options**) lets you pin the scan to one channel
 instead of sweeping them all. Scanning a single channel is faster, so the list
 refreshes more often, and it is handy when you know which channel you care about.
 Pick **All channels** to go back to a full sweep. Channels 1-13 are 2.4 GHz. The
@@ -53,7 +61,7 @@ are restricted and simply come back empty — that is normal, not a fault.)
 
 ## Export to CSV
 
-The **Export** button in the top bar writes the current Wi-Fi or Bluetooth list
+The **Export** button under **Options** writes the current Wi-Fi or Bluetooth list
 (whichever tab you are on) to a CSV file and opens the share sheet, so you can
 send it to yourself, drop it in a notes app, or open it in a spreadsheet. The
 Wi-Fi file has SSID, BSSID, band, channel, RSSI and security; the Bluetooth file

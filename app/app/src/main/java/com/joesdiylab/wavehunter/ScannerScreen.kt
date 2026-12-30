@@ -32,7 +32,9 @@ import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -104,6 +106,8 @@ fun ScannerScreen(
     KeepScreenOn(state.scanning != null)
     // The address of the row that was tapped, so its details stay up to date.
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    var showOptions by rememberSaveable { mutableStateOf(false) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -111,16 +115,19 @@ fun ScannerScreen(
                 title = { Text("Wave Hunter", fontWeight = FontWeight.SemiBold) },
                 actions = {
                     TextButton(
-                        onClick = { onExport(state.tab) },
-                        enabled = state.hasResults(state.tab),
-                    ) { Text("Export") }
+                        onClick = {
+                            if (searchOpen) onFilter("")      // closing clears the filter
+                            searchOpen = !searchOpen
+                        },
+                    ) { Text(if (searchOpen) "Close" else "Search") }
+                    TextButton(onClick = { showOptions = true }) { Text("Options") }
                 },
             )
         },
         bottomBar = { ScanBar(state, onStart, onStop) },
     ) { padding ->
         Column(Modifier.padding(padding).imePadding().fillMaxSize()) {
-            ConnectionCard(state.connection, onConnect)
+            ConnectionStatus(state.connection, onConnect)
             state.notice?.let { NoticeRow(it, onDismissNotice) }
 
             PrimaryTabRow(selectedTabIndex = state.tab.ordinal) {
@@ -137,16 +144,15 @@ fun ScannerScreen(
                 Modifier.fillMaxWidth(), trackColor = MaterialTheme.colorScheme.surfaceVariant,
             )
 
-            if (state.tab == ScanKind.WIFI) {
-                ChannelPicker(
-                    channel = state.channel,
-                    show5GHz = state.supports5GHz(),
-                    enabled = state.scanning == null,
-                    onChannel = onChannel,
+            if (searchOpen) {
+                OutlinedTextField(
+                    value = state.filter,
+                    onValueChange = onFilter,
+                    placeholder = { Text("Filter by name or address") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
-
-            CompareBar(state, onSaveBaseline, onClearBaseline, onChangesOnly)
 
             val diffMode = state.changesOnly && state.hasBaseline(state.tab)
             if (state.tab == ScanKind.WIFI && state.copycatCount() > 0) {
@@ -161,24 +167,29 @@ fun ScannerScreen(
 
             if (!diffMode && !state.hasResults(state.tab)) {
                 EmptyMessage(state)
+            } else if (diffMode) {
+                DiffList(state) { selected = it }
             } else {
-                OutlinedTextField(
-                    value = state.filter,
-                    onValueChange = onFilter,
-                    placeholder = { Text("Filter by name or address") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-                if (diffMode) {
-                    DiffList(state) { selected = it }
-                } else {
-                    LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
-                        items(state.rows(state.tab), key = { it.key }) { row ->
-                            ResultRow(row) { if (row.change != Change.MISSING) selected = row.key }
-                        }
+                LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
+                    items(state.rows(state.tab), key = { it.key }) { row ->
+                        ResultRow(row) { if (row.change != Change.MISSING) selected = row.key }
                     }
                 }
             }
+        }
+    }
+
+    if (showOptions) {
+        val sheetState = rememberModalBottomSheetState()
+        ModalBottomSheet(onDismissRequest = { showOptions = false }, sheetState = sheetState) {
+            ScanOptions(
+                state = state,
+                onSaveBaseline = onSaveBaseline,
+                onClearBaseline = onClearBaseline,
+                onChangesOnly = onChangesOnly,
+                onChannel = onChannel,
+                onExport = { onExport(state.tab); showOptions = false },
+            )
         }
     }
 
@@ -198,6 +209,77 @@ private fun KeepScreenOn(on: Boolean) {
     DisposableEffect(on) {
         view.keepScreenOn = on
         onDispose { view.keepScreenOn = false }
+    }
+}
+
+/**
+ * A slim one-line status when a board is connected (to leave room for the list),
+ * and the fuller card only when something needs the person's attention.
+ */
+@Composable
+private fun ConnectionStatus(connection: Connection, onConnect: () -> Unit) {
+    if (connection is Connection.Ready) {
+        val b = connection.board
+        val bands = if (b.wifiBands.isEmpty()) "" else " · ${b.wifiBands.joinToString(" and ")} GHz"
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(8.dp).clip(CircleShape).background(Good))
+            Text(
+                "${b.name} · ${b.chip} · fw ${b.firmware}$bands",
+                Modifier.padding(start = 10.dp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    } else {
+        ConnectionCard(connection, onConnect)
+    }
+}
+
+/** The slide-up panel holding the controls that used to crowd the Wi-Fi list. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ScanOptions(
+    state: ScannerState,
+    onSaveBaseline: (ScanKind) -> Unit,
+    onClearBaseline: (ScanKind) -> Unit,
+    onChangesOnly: (Boolean) -> Unit,
+    onChannel: (Int) -> Unit,
+    onExport: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+        Text(
+            "Scan options",
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        if (state.tab == ScanKind.WIFI) {
+            ChannelPicker(
+                channel = state.channel,
+                show5GHz = state.supports5GHz(),
+                enabled = state.scanning == null,
+                onChannel = onChannel,
+            )
+        }
+        CompareBar(state, onSaveBaseline, onClearBaseline, onChangesOnly)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "Export the current ${state.tab.label} list as CSV",
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TextButton(onClick = onExport, enabled = state.hasResults(state.tab)) { Text("Export") }
+        }
     }
 }
 
@@ -451,7 +533,7 @@ private fun SectionHeader(text: String, count: Int) {
 private fun ResultRow(row: Row, onClick: () -> Unit) {
     Column(Modifier.clickable(onClick = onClick).alpha(if (row.stale) 0.45f else 1f)) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
